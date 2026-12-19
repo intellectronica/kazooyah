@@ -1,0 +1,12 @@
+[package]
+name = "kazooyah-dsp"
+version = "0.1.0"
+edition = "2021"
+description = "Pure-Rust real-time-safe DSP engine for Kazooyah (expressive kazoo, fuzzy ZDF low-pass filter, and analogue tape delay)"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+# Intentionally dependency-free for real-time safety and effortless cross-platform builds.
+
+[lints.rust]
+unsafe_code = "forbid"
