@@ -134,4 +134,4 @@ This repository does not accept pull requests or external contributions, though 
 
 ## Licence
 
-Released under the [CC0 1.0 Universal](LICENSE) public domain dedication ([Creative Commons CC0](https://wiki.creativecommons.org/CC0)).
+Dedicated to the public domain under [CC0 1.0 Universal](LICENSE) by Eleanor Berger <eleanor@intellectronica.net> ([Creative Commons CC0](https://wiki.creativecommons.org/CC0)).
