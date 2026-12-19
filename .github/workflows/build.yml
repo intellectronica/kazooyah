@@ -1,0 +1,123 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  macos:
+    name: macOS (ARM64)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --workspace
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Build release workspace
+        run: cargo build --workspace --release
+
+      - name: Bundle standalone app and plugins
+        run: |
+          cargo run -p xtask -- app --release
+          cargo run -p xtask -- -i --auv2-id aumu:Kzyh:KzYh target/release/libkazooyah_plugin.dylib
+
+      - name: Validate Audio Unit (AUv2)
+        run: |
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          auval -strict -v aumu Kzyh KzYh
+
+      - name: Upload macOS artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kazooyah-macos
+          path: |
+            target/release/Kazooyah.app
+            target/release/Kazooyah.vst3
+            target/release/Kazooyah.component
+            target/release/Kazooyah.clap
+
+  windows:
+    name: Windows (x86_64)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --workspace
+
+      - name: Build release workspace
+        run: cargo build --workspace --release
+
+      - name: Bundle plugins
+        run: cargo run -p xtask -- target/release/kazooyah_plugin.dll
+
+      - name: Upload Windows artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kazooyah-windows
+          path: |
+            target/release/kazooyah.exe
+            target/release/Kazooyah.vst3
+            target/release/Kazooyah.clap
+
+  linux:
+    name: Linux (x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev \
+            libxkbcommon0 \
+            libwayland-client0 \
+            libxkbcommon-x11-0 \
+            mesa-vulkan-drivers \
+            libgl-dev \
+            libx11-xcb-dev \
+            libxcb1-dev \
+            libxcb-dri2-0-dev \
+            libxcb-icccm4-dev \
+            libxcursor-dev \
+            libxkbcommon-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --workspace
+
+      - name: Build release workspace
+        run: cargo build --workspace --release
+
+      - name: Bundle plugins
+        run: cargo run -p xtask -- target/release/libkazooyah_plugin.so
+
+      - name: Upload Linux artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kazooyah-linux
+          path: |
+            target/release/kazooyah
+            target/release/Kazooyah.vst3
+            target/release/Kazooyah.clap
