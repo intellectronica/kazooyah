@@ -600,11 +600,11 @@ dependencies = [
 
 [[package]]
 name = "kazooyah-dsp"
-version = "0.1.0"
+version = "0.0.1"
 
 [[package]]
 name = "kazooyah-plugin"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "clap-wrapper",
  "kazooyah-dsp",
@@ -622,7 +622,7 @@ dependencies = [
 
 [[package]]
 name = "kazooyah-standalone"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "cpal",
  "kazooyah-dsp",
@@ -633,7 +633,7 @@ dependencies = [
 
 [[package]]
 name = "kazooyah-ui"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "kazooyah-dsp",
  "rune",
@@ -2643,7 +2643,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "clap-wrapper-bundler",
 ]
