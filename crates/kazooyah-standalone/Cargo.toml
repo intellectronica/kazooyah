@@ -1,0 +1,17 @@
+[package]
+name = "kazooyah-standalone"
+version = "0.1.0"
+edition = "2024"
+description = "Standalone cross-platform desktop app for Kazooyah"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "kazooyah"
+path = "src/main.rs"
+
+[dependencies]
+kazooyah-dsp = { path = "../kazooyah-dsp" }
+kazooyah-ui = { path = "../kazooyah-ui" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "f4a7875250e01b0cf3568936d10078c1299c4a85" }
+cpal = "0.18.2"
+midir = "0.11.2"

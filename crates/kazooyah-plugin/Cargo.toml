@@ -1,0 +1,51 @@
+[package]
+name = "kazooyah-plugin"
+version = "0.1.0"
+edition = "2024"
+description = "VST3, CLAP, and AUv2 plugin wrapper for Kazooyah"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "kazooyah_plugin"
+crate-type = ["cdylib"]
+
+[dependencies]
+kazooyah-dsp = { path = "../kazooyah-dsp" }
+kazooyah-ui = { path = "../kazooyah-ui" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "f4a7875250e01b0cf3568936d10078c1299c4a85" }
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", default-features = false }
+clap-wrapper = { version = "0.18.0", features = ["vst3", "auv2", "parallel"] }
+raw-window-handle = "0.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", features = [
+    "NSView",
+    "NSResponder",
+    "NSEvent",
+    "NSWindow",
+    "NSScreen",
+    "NSApplication",
+    "NSAppearance",
+] }
+objc2-quartz-core = { version = "0.3.2", features = ["CAMetalLayer", "CALayer"] }
+objc2-foundation = { version = "0.3.2", features = [
+    "NSTimer",
+    "NSRunLoop",
+    "NSString",
+    "NSGeometry",
+    "NSObject",
+    "NSThread",
+    "NSObjCRuntime",
+] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_System_LibraryLoader",
+] }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+x11-dl = "2.21"
