@@ -43,6 +43,19 @@ An expressive virtual kazoo instrument built in Rust with a [Rune](https://githu
 - **Standalone:** macOS (`Kazooyah.app`), Windows (`kazooyah.exe`), Linux (`kazooyah`)
 - **Plugins:** VST3 (`Kazooyah.vst3`), CLAP (`Kazooyah.clap`), macOS Audio Units AUv2 (`Kazooyah.component`, ID `aumu:Kzyh:KzYh`)
 
+## Downloads & Releases
+
+Prebuilt release archives for macOS (ARM64), Windows (x64), and Linux (x64) — along with `SHA256SUMS.txt` and per-platform `INSTALL.txt` instructions — are published on [GitHub Releases](https://github.com/intellectronica/kazooyah/releases).
+
+To cut a new release, push a version tag:
+
+```sh
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+GitHub Actions (`.github/workflows/release.yml`) automatically builds, validates the macOS Audio Unit with `auval`, packages all three platforms, generates checksums, and attaches the archives to the release. You can also trigger the workflow manually via `workflow_dispatch` with a `tag` input.
+
 ## Building & Installing
 
 Requires a current stable Rust toolchain (edition 2024; verified on `rustc 1.100.1`).

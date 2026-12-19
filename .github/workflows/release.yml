@@ -1,0 +1,283 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Resolve release tag
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - name: Resolve tag
+        id: resolve
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+          else
+            echo "error: supply a tag input when running via workflow_dispatch" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: $TAG"
+
+  build-macos:
+    name: Build macOS (ARM64)
+    needs: prepare
+    runs-on: macos-15
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release workspace
+        run: cargo build --workspace --release
+
+      - name: Bundle standalone app and plugins
+        run: |
+          cargo run -p xtask -- app --release
+          cargo run -p xtask -- -i --auv2-id aumu:Kzyh:KzYh target/release/libkazooyah_plugin.dylib
+
+      - name: Ad-hoc sign and verify bundles
+        run: |
+          for bundle in \
+            target/release/Kazooyah.app \
+            target/release/Kazooyah.vst3 \
+            target/release/Kazooyah.component \
+            target/release/Kazooyah.clap; do
+            codesign --force --sign - --deep "$bundle"
+            codesign --verify --deep --strict "$bundle"
+          done
+
+      - name: Validate Audio Unit (AUv2)
+        run: |
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          auval -strict -v aumu Kzyh KzYh
+
+      - name: Stage and archive macOS release
+        shell: bash
+        run: |
+          STAGE_NAME="Kazooyah-${TAG}-macos-arm64"
+          STAGE_DIR="dist/${STAGE_NAME}"
+          mkdir -p "$STAGE_DIR"
+
+          ditto target/release/Kazooyah.app "${STAGE_DIR}/Kazooyah.app"
+          ditto target/release/Kazooyah.vst3 "${STAGE_DIR}/Kazooyah.vst3"
+          ditto target/release/Kazooyah.component "${STAGE_DIR}/Kazooyah.component"
+          ditto target/release/Kazooyah.clap "${STAGE_DIR}/Kazooyah.clap"
+
+          cat > "${STAGE_DIR}/INSTALL.txt" <<'EOF'
+          Kazooyah (macOS ARM64)
+          ======================
+
+          Copy the bundles to the following folders:
+          - Kazooyah.app       -> ~/Applications/
+          - Kazooyah.vst3      -> ~/Library/Audio/Plug-Ins/VST3/
+          - Kazooyah.component -> ~/Library/Audio/Plug-Ins/Components/  (AUv2 ID: aumu:Kzyh:KzYh)
+          - Kazooyah.clap      -> ~/Library/Audio/Plug-Ins/CLAP/
+
+          These bundles are ad-hoc signed rather than notarised. If macOS blocks
+          them on first launch, clear the quarantine attribute with:
+
+            xattr -dr com.apple.quarantine ~/Applications/Kazooyah.app \
+              ~/Library/Audio/Plug-Ins/VST3/Kazooyah.vst3 \
+              ~/Library/Audio/Plug-Ins/Components/Kazooyah.component \
+              ~/Library/Audio/Plug-Ins/CLAP/Kazooyah.clap
+
+          To refresh the Audio Unit cache and validate:
+
+            killall -9 AudioComponentRegistrar 2>/dev/null || true
+            auval -strict -v aumu Kzyh KzYh
+          EOF
+
+          ditto -c -k --sequesterRsrc --keepParent "$STAGE_DIR" "dist/${STAGE_NAME}.zip"
+
+      - name: Upload macOS release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-arm64
+          path: dist/Kazooyah-${{ needs.prepare.outputs.tag }}-macos-arm64.zip
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows (x64)
+    needs: prepare
+    runs-on: windows-2022
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release workspace
+        run: cargo build --workspace --release
+
+      - name: Bundle plugins
+        run: cargo run -p xtask -- target/release/kazooyah_plugin.dll
+
+      - name: Stage and archive Windows release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $stageName = "Kazooyah-$env:TAG-windows-x64"
+          $stageDir = Join-Path "dist" $stageName
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+
+          Copy-Item "target/release/kazooyah.exe" $stageDir
+          Copy-Item "target/release/Kazooyah.vst3" $stageDir -Recurse
+          if (Test-Path "target/release/Kazooyah.clap") {
+            Copy-Item "target/release/Kazooyah.clap" $stageDir -Recurse
+          }
+
+          @"
+          Kazooyah (Windows x64)
+          ======================
+
+          - kazooyah.exe   : Standalone instrument (run directly)
+          - Kazooyah.vst3  : Copy to C:\Program Files\Common Files\VST3\
+          - Kazooyah.clap  : Copy to C:\Program Files\Common Files\CLAP\ (if included)
+          "@ | Set-Content -Path (Join-Path $stageDir "INSTALL.txt") -Encoding UTF8
+
+          Compress-Archive -Path $stageDir -DestinationPath "dist/$stageName.zip" -Force
+
+      - name: Upload Windows release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-x64
+          path: dist/Kazooyah-${{ needs.prepare.outputs.tag }}-windows-x64.zip
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux (x64)
+    needs: prepare
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev \
+            libxkbcommon0 \
+            libwayland-client0 \
+            libxkbcommon-x11-0 \
+            mesa-vulkan-drivers \
+            libgl-dev \
+            libx11-xcb-dev \
+            libxcb1-dev \
+            libxcb-dri2-0-dev \
+            libxcb-icccm4-dev \
+            libxcursor-dev \
+            libxkbcommon-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release workspace
+        run: cargo build --workspace --release
+
+      - name: Bundle plugins
+        run: cargo run -p xtask -- target/release/libkazooyah_plugin.so
+
+      - name: Stage and archive Linux release
+        shell: bash
+        run: |
+          STAGE_NAME="Kazooyah-${TAG}-linux-x64"
+          STAGE_DIR="dist/${STAGE_NAME}"
+          mkdir -p "$STAGE_DIR"
+
+          cp target/release/kazooyah "${STAGE_DIR}/kazooyah"
+          cp -r target/release/Kazooyah.vst3 "${STAGE_DIR}/Kazooyah.vst3"
+          if [ -e target/release/Kazooyah.clap ]; then
+            cp -r target/release/Kazooyah.clap "${STAGE_DIR}/Kazooyah.clap"
+          fi
+
+          cat > "${STAGE_DIR}/INSTALL.txt" <<'EOF'
+          Kazooyah (Linux x64)
+          ====================
+
+          - kazooyah       : Standalone instrument (run directly; ensure execute bit is set)
+          - Kazooyah.vst3  : Copy to ~/.vst3/
+          - Kazooyah.clap  : Copy to ~/.clap/ (if included)
+
+          Runtime libraries typically required on Debian/Ubuntu:
+            libasound2t64 libxkbcommon0 libwayland-client0 libxkbcommon-x11-0 mesa-vulkan-drivers
+          EOF
+
+          tar -czf "dist/${STAGE_NAME}.tar.gz" -C dist "$STAGE_NAME"
+
+      - name: Upload Linux release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-x64
+          path: dist/Kazooyah-${{ needs.prepare.outputs.tag }}-linux-x64.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [prepare, build-macos, build-windows, build-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download release archives
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: |
+          sha256sum Kazooyah-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Kazooyah ${{ needs.prepare.outputs.tag }}
+          generate_release_notes: true
+          body: |
+            Prebuilt release archives for Kazooyah ${{ needs.prepare.outputs.tag }}:
+
+            - **macOS (ARM64):** `Kazooyah-${{ needs.prepare.outputs.tag }}-macos-arm64.zip` — `Kazooyah.app`, `Kazooyah.vst3`, `Kazooyah.component` (AUv2 ID `aumu:Kzyh:KzYh`), and `Kazooyah.clap`. Ad-hoc signed; see `INSTALL.txt` inside the archive.
+            - **Windows (x64):** `Kazooyah-${{ needs.prepare.outputs.tag }}-windows-x64.zip` — `kazooyah.exe`, `Kazooyah.vst3`, and `Kazooyah.clap`.
+            - **Linux (x64):** `Kazooyah-${{ needs.prepare.outputs.tag }}-linux-x64.tar.gz` — `kazooyah`, `Kazooyah.vst3`, and `Kazooyah.clap`.
+
+            Verify downloads against `SHA256SUMS.txt`.
+          files: |
+            release-assets/Kazooyah-*
+            release-assets/SHA256SUMS.txt
