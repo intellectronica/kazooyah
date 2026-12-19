@@ -1,3 +1,9 @@
 [workspace]
 resolver = "3"
-members = ["crates/kazooyah-dsp"]
+members = [
+    "crates/kazooyah-dsp",
+    "crates/kazooyah-ui",
+    "crates/kazooyah-standalone",
+    "crates/kazooyah-plugin",
+    "xtask",
+]
