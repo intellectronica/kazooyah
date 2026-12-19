@@ -473,7 +473,8 @@ fn handle_key_up(state: &mut KazooyahUiState, ev: &KeyEvent, tx: &mut Tx) -> boo
 }
 
 /// Top-level Rune view renderer for Kazooyah (`1080 × 700` logical coordinate space).
-pub fn render_view(state: &KazooyahUiState, _cx: &mut Cx<KazooyahUiState>) -> El {
+pub fn render_view(state: &KazooyahUiState, cx: &mut Cx<KazooyahUiState>) -> El {
+    let titlebar_inset = cx.titlebar_inset();
     let mut root = el()
         .key("kazooyah-root")
         .size(WINDOW_WIDTH, WINDOW_HEIGHT)
@@ -486,7 +487,7 @@ pub fn render_view(state: &KazooyahUiState, _cx: &mut Cx<KazooyahUiState>) -> El
         .child(
             el().absolute(CHEEK_W, 0.0)
                 .size(FACE_W, WINDOW_HEIGHT)
-                .child(header_bar(state))
+                .child(header_bar(state, titlebar_inset))
                 .child(enamel_faceplate(state))
                 .child(el().absolute(0.0, RAIL_Y).child(keybed_rail(state)))
                 .child(el().absolute(0.0, KEYBED_Y).child(keyboard_bed(state))),
@@ -517,10 +518,22 @@ fn walnut_cheek(x: f32, state: &KazooyahUiState) -> El {
         )
 }
 
-fn header_bar(state: &KazooyahUiState) -> El {
+fn header_bar(state: &KazooyahUiState, titlebar_inset: f32) -> El {
     let preset = &PRESETS[state.preset_index % PRESETS.len()];
     let active_voices = state.current_meters.active_voices;
     let voicing = active_voices > 0;
+    let has_mac_lights = titlebar_inset > 0.0;
+    let wordmark_x = if has_mac_lights {
+        (titlebar_inset - CHEEK_W + 16.0).clamp(28.0, 96.0)
+    } else {
+        28.0
+    };
+    let wordmark_style = if has_mac_lights {
+        rune::TextStyle::new(27.0, 800.0).tracking(1.3)
+    } else {
+        style_wordmark()
+    };
+    let wordmark_y = if has_mac_lights { 17.0 } else { 15.0 };
 
     let step_btn = |key: &'static str, glyph: &'static str, delta: isize| {
         el().key(key)
@@ -646,37 +659,42 @@ fn header_bar(state: &KazooyahUiState) -> El {
             tx.instant();
         });
 
-    el().size(FACE_W, HEADER_H)
+    let mut bar = el()
+        .size(FACE_W, HEADER_H)
         .pixels_fit(&state.assets.bg_walnut, SurfaceFit::Fill)
         .border_sides([0.0, 0.0, 2.0, 0.0], BRASS_MID)
         // Subtle dark walnut vignette + corner screws.
         .child(
             el().size(FACE_W, HEADER_H)
                 .gradient(rgba(0x00, 0x00, 0x00, 0.08), rgba(0x16, 0x0A, 0x04, 0.42)),
-        )
-        .child(el().absolute(7.0, 7.0).child(brass_screw(8.0)))
-        .child(el().absolute(7.0, HEADER_H - 15.0).child(brass_screw(8.0)))
+        );
+    if has_mac_lights {
+        bar = bar.window_drag();
+    } else {
+        bar = bar.child(el().absolute(7.0, 7.0).child(brass_screw(8.0)));
+    }
+    bar.child(el().absolute(7.0, HEADER_H - 15.0).child(brass_screw(8.0)))
         .child(el().absolute(FACE_W - 15.0, 7.0).child(brass_screw(8.0)))
         .child(
             el().absolute(FACE_W - 15.0, HEADER_H - 15.0)
                 .child(brass_screw(8.0)),
         )
-        // Flared serif brass wordmark.
+        // Flared serif brass wordmark, shifted past macOS traffic lights when present.
         .child(
             text("KAZOOYAH")
-                .absolute(29.0, 17.0)
-                .font(style_wordmark())
+                .absolute(wordmark_x + 1.0, wordmark_y + 2.0)
+                .font(wordmark_style)
                 .color(rgba(0x1A, 0x0E, 0x06, 0.85)),
         )
         .child(
             text("KAZOOYAH")
-                .absolute(28.0, 15.0)
-                .font(style_wordmark())
+                .absolute(wordmark_x, wordmark_y)
+                .font(wordmark_style)
                 .color(BRASS_BRIGHT),
         )
         .child(
             text("MIRLITON SYNTH")
-                .absolute(30.0, 48.0)
+                .absolute(wordmark_x + 2.0, 48.0)
                 .font(rune::TextStyle::new(8.2, 600.0).tracking(2.0))
                 .color(rgba(0xC8, 0x91, 0x4A, 0.72)),
         )
