@@ -1,9 +1,10 @@
 [package]
 name = "kazooyah-plugin"
-version = "0.1.0"
+version = "0.0.1"
 edition = "2024"
+authors = ["Eleanor Berger <eleanor@intellectronica.net>"]
 description = "VST3, CLAP, and AUv2 plugin wrapper for Kazooyah"
-license = "MIT OR Apache-2.0"
+license = "CC0-1.0"
 
 [lib]
 name = "kazooyah_plugin"

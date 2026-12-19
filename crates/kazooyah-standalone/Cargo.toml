@@ -1,9 +1,10 @@
 [package]
 name = "kazooyah-standalone"
-version = "0.1.0"
+version = "0.0.1"
 edition = "2024"
+authors = ["Eleanor Berger <eleanor@intellectronica.net>"]
 description = "Standalone cross-platform desktop app for Kazooyah"
-license = "MIT OR Apache-2.0"
+license = "CC0-1.0"
 
 [[bin]]
 name = "kazooyah"

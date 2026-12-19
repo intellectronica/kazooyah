@@ -1,9 +1,10 @@
 [package]
 name = "xtask"
-version = "0.1.0"
+version = "0.0.1"
 edition = "2024"
+authors = ["Eleanor Berger <eleanor@intellectronica.net>"]
 description = "Bundling and macOS packaging helpers for Kazooyah"
-license = "MIT OR Apache-2.0"
+license = "CC0-1.0"
 
 [dependencies]
 clap-wrapper-bundler = { git = "https://github.com/blepfx/clap-wrapper-rs.git", rev = "1fc456c20c837402b2f8148255c0f6b6b3559307" }
