@@ -683,20 +683,20 @@ fn header_bar(state: &KazooyahUiState) -> El {
         .child(preset_pill)
         .child(voice_badge)
         .child(trim_btn)
-        // Master label + brass knob vertically centred inside the 68 px header.
+        // Master label + brass knob vertically centred with generous header breathing room.
         .child(
             text("MASTER")
-                .absolute(884.0, 27.0)
+                .absolute(886.0, 27.0)
                 .font(style_bay_header())
                 .color(CREAM_INK),
         )
         .child(
-            el().absolute(960.0, 6.0).child(brass_knob(
+            el().absolute(964.0, 9.0).child(brass_knob(
                 state,
                 KnobSpec {
                     id: ParamId::OutputGainDb,
                     label: "",
-                    diameter: 39.0,
+                    diameter: 33.0,
                     bipolar: false,
                     show_overload_rust: false,
                     hero: false,
@@ -1142,7 +1142,7 @@ fn trim_drawer_overlay(state: &KazooyahUiState) -> El {
 
 /// In-tree preset selector menu (avoids OS popup windows inside VST3/AU hosts).
 fn preset_menu_overlay(state: &KazooyahUiState) -> El {
-    let menu_w = 468.0;
+    let menu_w = 576.0;
     let menu_x = CHEEK_W + 302.0 + (374.0 - menu_w) * 0.5;
     let menu_y = 58.0;
 
@@ -1173,7 +1173,7 @@ fn preset_menu_overlay(state: &KazooyahUiState) -> El {
             .cursor(Cursor::Pointer)
             .child(
                 col()
-                    .w(340.0)
+                    .w(448.0)
                     .gap(1.5)
                     .child(
                         text(preset.name)
@@ -1182,7 +1182,7 @@ fn preset_menu_overlay(state: &KazooyahUiState) -> El {
                     )
                     .child(
                         text(preset.description)
-                            .w(340.0)
+                            .w(448.0)
                             .font(rune::TextStyle::new(9.5, 400.0))
                             .color(CREAM_MUTED)
                             .truncate(),
