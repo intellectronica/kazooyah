@@ -75,7 +75,7 @@ fn translate_vk(vk: u16) -> Option<Key> {
         VK_RIGHT => Some(Key::Right),
         VK_UP => Some(Key::Up),
         VK_DOWN => Some(Key::Down),
-        b' '..=b'~' => Some(Key::Text((vk as u8 as char).to_ascii_lowercase().to_string().into())),
+        0x20..=0x7E => Some(Key::Text((vk as u8 as char).to_ascii_lowercase().to_string())),
         _ => None,
     }
 }
