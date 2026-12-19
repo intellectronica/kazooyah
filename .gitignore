@@ -1,0 +1,25 @@
+# Rust build artefacts
+/target
+target/
+
+# Scratch audio renders
+*.wav
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.zed/
+
+# Temporary / debug outputs
+*.log
+*.tmp
+/tmp/
