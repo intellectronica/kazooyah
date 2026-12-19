@@ -88,6 +88,8 @@ fn bundle_macos_app(args: &[String]) -> Result<(), String> {
     <string>13.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>CC0 1.0 Universal — Eleanor Berger &lt;eleanor@intellectronica.net&gt;</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.music</string>
 </dict>

@@ -80,7 +80,7 @@ impl KazooyahPlugin {
 
 impl Plugin for KazooyahPlugin {
     const NAME: &'static str = "Kazooyah";
-    const VENDOR: &'static str = "Intellectronica";
+    const VENDOR: &'static str = "Eleanor Berger";
     const URL: &'static str = "https://intellectronica.net";
     const EMAIL: &'static str = "eleanor@intellectronica.net";
 
