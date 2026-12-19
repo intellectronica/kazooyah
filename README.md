@@ -130,7 +130,7 @@ Outputs `target/release/kazooyah`, `target/release/Kazooyah.vst3`, and `target/r
 
 ## Contributing
 
-See [AGENTS.md](AGENTS.md) for workflow rules, British English conventions, and real-time audio safety requirements.
+This repository does not accept pull requests or external contributions, though opening a GitHub issue for bug reports, feedback, or ideas is welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for details (and [AGENTS.md](AGENTS.md) for internal repository conventions).
 
 ## Licence
 
