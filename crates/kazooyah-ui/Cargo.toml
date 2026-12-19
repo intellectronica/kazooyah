@@ -1,0 +1,13 @@
+[package]
+name = "kazooyah-ui"
+version = "0.1.0"
+edition = "2024"
+description = "Rune GPU-rendered UI for Kazooyah (Midnight Jazz Lounge edition)"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+kazooyah-dsp = { path = "../kazooyah-dsp" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "f4a7875250e01b0cf3568936d10078c1299c4a85" }
+
+[lints.rust]
+unsafe_code = "forbid"
