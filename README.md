@@ -131,3 +131,7 @@ Outputs `target/release/kazooyah`, `target/release/Kazooyah.vst3`, and `target/r
 ## Contributing
 
 See [AGENTS.md](AGENTS.md) for workflow rules, British English conventions, and real-time audio safety requirements.
+
+## Licence
+
+Released under the [CC0 1.0 Universal](LICENSE) public domain dedication ([Creative Commons CC0](https://wiki.creativecommons.org/CC0)).
